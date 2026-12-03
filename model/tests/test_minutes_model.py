@@ -168,3 +168,33 @@ def test_earliest_gw_uses_fallback_rates():
     first = preds[preds["gw"] == 2]
     assert len(first) == 2
     assert first["p_play"].between(0, 1).all()
+
+
+def _keeper_history(gws=12):
+    """Goalkeeper-shaped history: a keeper plays 90 or 0, so every 'share'
+    feature coincides (start_share_6 == mins_share_6 == p60_share_6) — an
+    exactly collinear design. Starters always play; backups get a rare
+    90-minute cover so the play label has variance."""
+    rows = []
+    for pid in range(20):
+        starter = pid < 10
+        for gw in range(1, gws + 1):
+            plays = starter if (gw + pid) % 11 else not starter
+            rows.append({"player_id": pid, "gw": gw, "fixture_id": gw * 100 + pid,
+                         "position": "GKP", "starts": int(plays),
+                         "minutes": 90 if plays else 0})
+    return pd.DataFrame(rows)
+
+
+def test_collinear_keeper_features_still_separate_starters_from_backups():
+    # Prod 2026/27 GW12–15: the L1 fit converged but statsmodels' unused
+    # post-fit covariance (inverse of the active-set Hessian) hit a singular
+    # matrix on these features, the LinAlgError branch dropped the fitted
+    # coefficients, and every keeper got the pooled play rate (p60 0.28).
+    samples = build_minutes_samples(_keeper_history())
+    models = fit_minutes_models(samples)
+    starter = samples[(samples["player_id"] == 0) & (samples["gw"] == 12)].iloc[0]
+    backup = samples[(samples["player_id"] == 15) & (samples["gw"] == 12)].iloc[0]
+    p_starter = predict_minutes(models, starter, "GKP")[1]
+    p_backup = predict_minutes(models, backup, "GKP")[1]
+    assert p_starter > 0.8 and p_backup < 0.2
