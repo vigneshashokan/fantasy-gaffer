@@ -77,7 +77,7 @@ run for GW13–15.
 to `gw < t` — the same strictly-prior input the nightly holds for GW t in its last
 write before GW t finishes, which is the row the registration (§7) says freezes.
 Per-target seeding is deterministic and no `model/` v3.1 code changed since
-registration, so the backfill is the row the nightly *would* have written, not a
+registration (true at the time; see the goalkeeper incident below), so the backfill is the row the nightly *would* have written, not a
 re-fit. Checked rather than assumed: re-running `--as-of-gw 9` before the backfill
 reproduced the live 2026-10-27 rows for GW9–11 **exactly** (669 players × 3 GWs,
 all ten value columns, max abs diff 0.0). Their `computed_at` is 2026-12-03, so
@@ -87,6 +87,62 @@ One caveat: v1's GW13 row and v3.1's GW13 row were both written after GW13's
 first kickoff (2026-12-01 20:00). That is v1's normal behaviour too (both writers
 re-project any GW with an unfinished fixture), and neither can see GW13 results,
 so the comparison stays like-for-like.
+
+**2026/27 GW3–9, 12–15: every goalkeeper served one pooled p60 (found 2026-12-03).**
+The keeper rows in `projections_shadow` carried a single `p60` per run (0.344 at
+GW2 down to 0.276 at GW13–15), so ever-present starters (Trafford, Verbruggen —
+1170/1170 minutes) were simulated as playing ~28% of the time and no keeper's
+`mean` passed ~1.3.
+
+*Root cause.* For keepers the 8 minutes features are exactly collinear — a keeper
+plays 90 or 0, so `start_share_6 == mins_share_6 == p60_share_6` (design rank 8
+of 9). The GKP **play** leg's L1 logit converged, but statsmodels then inverts the
+active-set Hessian to build a covariance matrix nothing in the model reads; that
+inverse raised `LinAlgError: Singular matrix`, and `_fit_logit`'s
+never-crash branch threw the fitted coefficients away for an intercept-only model
+at the pooled play rate (~28% — most rostered keepers are backups). Whether the
+inverse raises depends on platform numerics: with prod's history ≤ GW12, a local
+fit succeeds and CI's failed. Fixed in `minutes_model._Logit` (the L1 fit skips
+the unused covariance; coefficients unchanged), regression test
+`test_collinear_keeper_features_still_separate_starters_from_backups`.
+
+*Which rows are wrong.* Reproduced per GW from prod history with `--as-of-gw t`
+semantics: keeper rows for GW3–9 and GW12–15 hit the fallback. GW10–11 (the
+2026-12-03 backfill) happened to fit, and GW2 is the designed cold-start fallback
+for every position (no prior samples), unchanged by the fix. Outfield rows are
+unaffected.
+
+*Size.* Keeper-pool MAE over finished GW3–12 (n = 797): **0.891 as served →
+0.630 corrected**, i.e. **−0.029 on the full-pool promotion MAE** (n = 7236).
+Corrected GW13 starters move from p60 0.276 / mean ~1.0 / p50 0 to p60 0.98–0.99 /
+mean 3.1–4.4 / p50 2–4. **Captaincy is unaffected:** per GW3–12 the best
+corrected keeper mean (≤ 4.86) stays below the top outfield mean (≥ 5.51), so
+every v3.1 captain pick is unchanged. The bug moves the MAE criterion only.
+
+*The 2025/26 gate is unaffected.* Re-running `precompute_minutes_predictions`
+over the committed 2025/26 snapshot with and without the fix: the fallback fired
+only at GW3–5 (all positions, thin training data), and **zero rows differ in the
+gate's evaluated window, GW8–38 (n = 7373)**. The gate-passed v3.1 numbers stand
+as published; the corrected code *is* the candidate the gate measured. (The
+failed #127/#138 cycles used GW3–5 minutes predictions as training features, so
+re-running those would shift their 4th decimal; nothing served depends on them.)
+
+*Decision (user, 2026-12-03): strict — the promotion clock restarts at GW14.*
+This is a code change to a registered candidate made after outcomes for GW3–12
+were known, and the bug cut against the challenger, so correcting it
+retroactively could only ever help v3.1. Counting corrected backfills is exactly
+the asymmetry pre-registration exists to prevent, so:
+
+- **Evaluated GWs for 2026/27 count from GW14**, the first GW whose v3.1 rows the
+  fixed code writes before its deadline (GW14 kicks off 2026-12-05 12:30 UTC; the
+  fix must be on `main` before that morning's 04:30 UTC nightly).
+  `eval_prospective.FIRST_COUNTED_GW` enforces it. Earliest promotion ≈ GW19.
+- GW3–13 never count, as served or corrected. A corrected backfill may be run and
+  reported as context only.
+- Rejected: backfilling GW3–9/12 and counting them (faster, but post-hoc), and
+  evaluating the rows as served (scores a model that is not the candidate).
+- If the merge misses the GW14 nightly, move `FIRST_COUNTED_GW` to the first GW
+  that was written pre-deadline by the fixed code — never earlier.
 
 <!-- xpts-prospective-scoreboard -->
 

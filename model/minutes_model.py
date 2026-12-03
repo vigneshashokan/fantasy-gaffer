@@ -86,6 +86,17 @@ def _intercept_only(rate: float) -> dict:
     return entry
 
 
+class _Logit(sm.Logit):
+    """Logit whose L1 fit skips the post-fit covariance. statsmodels inverts
+    the active-set Hessian after the optimizer converges; on an exactly
+    collinear design (keepers play 90 or 0, so start_share_6 == p60_share_6)
+    that inverse raises LinAlgError and we used to discard valid coefficients
+    for a covariance nothing here reads. Params are unaffected."""
+
+    def cov_params_func_l1(self, likelihood_model, xopt, retvals):
+        return np.full((len(xopt), len(xopt)), np.nan)
+
+
 def _fit_logit(df: pd.DataFrame, label: str) -> dict:
     """One L1-regularized logit -> {const, <feature>: coef}. Falls back to
     intercept-only when the subset is too small, single-class, or the fit
@@ -100,7 +111,7 @@ def _fit_logit(df: pd.DataFrame, label: str) -> dict:
     alpha = np.full(X.shape[1], MINUTES_L1_ALPHA)
     alpha[list(X.columns).index("const")] = 0.0  # never penalize the intercept
     try:
-        res = sm.Logit(y, X).fit_regularized(method="l1", alpha=alpha, disp=0,
+        res = _Logit(y, X).fit_regularized(method="l1", alpha=alpha, disp=0,
                                              maxiter=1000)
     except (np.linalg.LinAlgError, PerfectSeparationError):
         return _intercept_only(float(y.mean()))
