@@ -59,6 +59,35 @@ by ranking v3.1 on `p50` — the registered ranking functional is the mean).
 3. When 2026/27 GW1 data exists, eyeball the first rows:
    `select * from projections_shadow order by gw, p50 desc limit 20;`
 
+## Serving incidents
+
+**2026/27 GW10–12: nightly shadow runs missed, then backfilled (2026-12-03).**
+GitHub auto-disabled `xpts-serve` on 2026-10-27 (`disabled_inactivity`: a public
+repo's scheduled workflows stop after 60 days with no repo activity — last push
+was 2026-08-27). No run failed; the schedule simply stopped. The last stored rows
+were GW9–11 from 2026-10-27 (history ≤ GW8), and GW12–13 had none.
+
+Restored the same day: workflow re-enabled, a keepalive step added (the scheduled
+run re-enables itself via the API, resetting the 60-day clock), and an `as_of_gw`
+`workflow_dispatch` input. GW10, 11, 12 were then backfilled with
+`serve_v3.py --as-of-gw t` (t = 10, 11, 12 in order), followed by a normal nightly
+run for GW13–15.
+
+**Why the backfilled rows count as evaluated GWs.** `--as-of-gw t` filters history
+to `gw < t` — the same strictly-prior input the nightly holds for GW t in its last
+write before GW t finishes, which is the row the registration (§7) says freezes.
+Per-target seeding is deterministic and no `model/` v3.1 code changed since
+registration, so the backfill is the row the nightly *would* have written, not a
+re-fit. Checked rather than assumed: re-running `--as-of-gw 9` before the backfill
+reproduced the live 2026-10-27 rows for GW9–11 **exactly** (669 players × 3 GWs,
+all ten value columns, max abs diff 0.0). Their `computed_at` is 2026-12-03, so
+they are distinguishable from live rows by timestamp.
+
+One caveat: v1's GW13 row and v3.1's GW13 row were both written after GW13's
+first kickoff (2026-12-01 20:00). That is v1's normal behaviour too (both writers
+re-project any GW with an unfinished fixture), and neither can see GW13 results,
+so the comparison stays like-for-like.
+
 <!-- xpts-prospective-scoreboard -->
 
 _No evaluated GWs yet — the scoreboard appears once 2026/27 GWs finish and
