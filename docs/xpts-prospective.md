@@ -127,22 +127,22 @@ as published; the corrected code *is* the candidate the gate measured. (The
 failed #127/#138 cycles used GW3–5 minutes predictions as training features, so
 re-running those would shift their 4th decimal; nothing served depends on them.)
 
-*What it means for promotion — pending a user decision, nothing re-served yet.*
-The scoreboard has never been generated, so no wrong verdict was published. But
-this is a code change to a registered candidate made after outcomes for GW3–12
-are known, and the bug cut against the challenger, so correcting it retroactively
-only ever helps v3.1. Options:
+*Decision (user, 2026-12-03): strict — the promotion clock restarts at GW14.*
+This is a code change to a registered candidate made after outcomes for GW3–12
+were known, and the bug cut against the challenger, so correcting it
+retroactively could only ever help v3.1. Counting corrected backfills is exactly
+the asymmetry pre-registration exists to prevent, so:
 
-1. **Strict (recommended).** The evaluated-GW count restarts at the first GW whose
-   v3.1 rows were written by the fixed code before that GW's deadline (GW14 if
-   this merges before the 2026-12-05 nightly). Corrected GW3–12 backfills may be
-   run and reported as context, never counted. Earliest promotion ≈ GW19.
-2. **Backfill and count.** Re-serve GW3–9 and GW12 with `--as-of-gw t` (strictly
-   prior data, and the fix changes no gate-window number) and count them as if
-   served. Faster, but the asymmetry above is exactly what the pre-registration
-   discipline exists to prevent.
-3. **Evaluate as served.** Honest about what ran, but it scores a model that is
-   not the registered candidate. Not recommended.
+- **Evaluated GWs for 2026/27 count from GW14**, the first GW whose v3.1 rows the
+  fixed code writes before its deadline (GW14 kicks off 2026-12-05 12:30 UTC; the
+  fix must be on `main` before that morning's 04:30 UTC nightly).
+  `eval_prospective.FIRST_COUNTED_GW` enforces it. Earliest promotion ≈ GW19.
+- GW3–13 never count, as served or corrected. A corrected backfill may be run and
+  reported as context only.
+- Rejected: backfilling GW3–9/12 and counting them (faster, but post-hoc), and
+  evaluating the rows as served (scores a model that is not the candidate).
+- If the merge misses the GW14 nightly, move `FIRST_COUNTED_GW` to the first GW
+  that was written pre-deadline by the fixed code — never earlier.
 
 <!-- xpts-prospective-scoreboard -->
 

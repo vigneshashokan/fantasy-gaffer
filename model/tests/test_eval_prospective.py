@@ -51,6 +51,14 @@ def test_joint_frame_and_evaluated_gws():
     j = joint_frame(v31, v1, _actuals())
     assert len(j) == 3  # (1,1), (2,1), (1,2)
     assert evaluated_gws(v31, v1, _actuals()) == [1, 2]
+    assert evaluated_gws(v31, v1, _actuals(), first_gw=2) == [2]
+
+
+def test_2026_27_clock_restarts_at_gw14():
+    # User decision 2026-12-03 (GKP minutes-fallback incident): GW3-13 rows
+    # never count toward promotion, corrected or not.
+    from eval_prospective import FIRST_COUNTED_GW
+    assert FIRST_COUNTED_GW["2026/27"] == 14
 
 
 def test_mae_summary_pools():

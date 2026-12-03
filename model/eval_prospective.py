@@ -23,6 +23,12 @@ from serving import season_label_for
 
 SCOREBOARD_MARKER = "<!-- xpts-prospective-scoreboard -->"
 MIN_EVAL_GWS = 6
+# Per-season first GW that counts toward promotion (spec §7 amendment,
+# 2026-12-03): 2026/27 GW3-15 keeper rows were served by a minutes fit that
+# fell back to a pooled play rate; the user chose to restart the clock at the
+# first GW the fixed code wrote before its deadline rather than count
+# corrected backfills. Seasons not listed count from GW1.
+FIRST_COUNTED_GW = {"2026/27": 14}
 STARTER_MINUTES = 60
 
 
@@ -78,9 +84,9 @@ def joint_frame(v31: pd.DataFrame, v1: pd.DataFrame,
 
 
 def evaluated_gws(v31: pd.DataFrame, v1: pd.DataFrame,
-                  actuals: pd.DataFrame) -> list[int]:
+                  actuals: pd.DataFrame, first_gw: int = 1) -> list[int]:
     s = set(v31["gw"]) & set(v1["gw"]) & set(actuals["gw"])
-    return sorted(int(g) for g in s)
+    return sorted(int(g) for g in s if g >= first_gw)
 
 
 def _mae(pred: pd.Series, actual: pd.Series) -> float:
@@ -199,7 +205,8 @@ def main(argv=None) -> int:
 
     frames = load_frames(url, season)
     v31, v1 = split_by_model(frames["rows"])
-    gws = evaluated_gws(v31, v1, frames["actuals"])
+    gws = evaluated_gws(v31, v1, frames["actuals"],
+                        first_gw=FIRST_COUNTED_GW.get(season, 1))
     joint = joint_frame(v31[v31["gw"].isin(gws)], v1[v1["gw"].isin(gws)],
                         frames["actuals"])
     mae = mae_summary(joint)

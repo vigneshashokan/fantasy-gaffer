@@ -179,11 +179,12 @@ lives in `player_gw_snapshots`).
   **PROMOTE-ELIGIBLE** or **HOLD (reason)** and refreshes `docs/xpts-prospective.md` (committed
   manually with the run — no cron, no auto-commit).
 - Attribution is by `model_version` in every query — never table identity (promotion swaps tables).
-- **[Amendment pending, 2026-12-03]** A serving bug (keepers' minutes fit fell back to a pooled
-  play rate) made v3.1's GW3–9 and GW12–15 keeper rows wrong, and the fix is a code change made after
-  outcomes were known. The gate-window numbers are unaffected. Which GWs count as evaluated after the
-  fix is an open user decision; see `docs/xpts-prospective.md` → Serving incidents. Until it is
-  decided, do not generate or commit a scoreboard.
+- **[Amendment, 2026-12-03 — user decision]** A serving bug (keepers' minutes fit fell back to a
+  pooled play rate) made v3.1's GW3–9 and GW12–15 keeper rows wrong; the fix is a code change made
+  after outcomes were known (gate-window numbers unaffected). **For 2026/27, evaluated GWs count from
+  GW14** — the first GW the fixed code serves pre-deadline — and GW3–13 never count, corrected or not.
+  Enforced by `eval_prospective.FIRST_COUNTED_GW`. Full record: `docs/xpts-prospective.md` →
+  Serving incidents.
 
 ## 8. Promotion & rollback runbook (shipped as a section of `docs/xpts-prospective.md`)
 

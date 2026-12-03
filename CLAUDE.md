@@ -776,7 +776,7 @@ the living index** of the whole arc — read it for current status before touchi
     for Trafford and his backup alike. `minutes_model._Logit` skips that covariance. Whether the
     inverse raises is **platform-numeric** (a local fit succeeded where CI's failed), so a local
     dry-run is not proof that prod fit. Sanity check after any serve: `count(distinct p60)` per
-    position per GW — 1 means a fallback fired. Promotion-clock consequence: `docs/xpts-prospective.md`.
+    position per GW — 1 means a fallback fired. **User decision: the 2026/27 promotion clock restarts at GW14** (`eval_prospective.FIRST_COUNTED_GW`; GW3–13 never count) — `docs/xpts-prospective.md`.
   - **DGW rows in minutes diagnostics double-score one shared prediction by design** (`minutes_rows`
     stay per-fixture; both same-GW rows join the one `(player_id, gw)` prediction) — spec-mandated,
     gate unaffected; do not mistake for a bug.
