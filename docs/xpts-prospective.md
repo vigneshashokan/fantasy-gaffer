@@ -90,5 +90,16 @@ so the comparison stays like-for-like.
 
 <!-- xpts-prospective-scoreboard -->
 
-_No evaluated GWs yet — the scoreboard appears once 2026/27 GWs finish and
-both models have emitted projections._
+_Last refreshed: 2026-12-03 04:27 UTC_
+
+Season **2026/27** · evaluated GWs: **11** (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+
+| metric | v3.1 | v1 | ep_next |
+|---|---|---|---|
+| MAE, full joint pool (n = 7236) | 1.1550 | 0.9443 | 2.0627 (n = 4042) |
+| MAE, starters ≥ 60′ (diagnostic, n = 2260) | 2.9062 | 2.3544 | — |
+| captaincy (cumulative) | 58 | 91 | 52 |
+
+Bootstrap Σ(v3.1 − v1) captain deltas (context, not a gate): q10 -64.0 · q50 -31.0 · q90 -4.0 · P(worse) 0.932
+
+**Status: HOLD** — MAE not ahead (1.1550 vs 0.9443)
