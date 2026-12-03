@@ -769,6 +769,14 @@ the living index** of the whole arc — read it for current status before touchi
     (captaincy/n/form-baseline reproduced exactly; investigated, bootstrap still 2025/26). Gate
     comparisons are in-run (both models see identical strengths) so verdicts are unaffected; pinning
     strengths per season is a future harness lever. Don't chase a 4th-dp v1 drift as a bug.
+  - **A minutes-model fallback is a SILENT constant, and it hit every 2026/27 keeper (fixed
+    2026-12-03).** Keepers' minutes features are exactly collinear (90-or-0 ⇒ `start_share_6 ==
+    p60_share_6`); statsmodels' L1 fit converged, then raised `LinAlgError` inverting a covariance
+    nothing reads, and `_fit_logit` swapped the fitted model for the pooled play rate — p60 0.28
+    for Trafford and his backup alike. `minutes_model._Logit` skips that covariance. Whether the
+    inverse raises is **platform-numeric** (a local fit succeeded where CI's failed), so a local
+    dry-run is not proof that prod fit. Sanity check after any serve: `count(distinct p60)` per
+    position per GW — 1 means a fallback fired. Promotion-clock consequence: `docs/xpts-prospective.md`.
   - **DGW rows in minutes diagnostics double-score one shared prediction by design** (`minutes_rows`
     stay per-fixture; both same-GW rows join the one `(player_id, gw)` prediction) — spec-mandated,
     gate unaffected; do not mistake for a bug.
