@@ -49,12 +49,24 @@ type SeasonRow = SeasonAggregate & { season: string };
 // instead of three, and every transfer gain came out a third short against a
 // threshold calibrated on the full width. Silent: an absent projection is a
 // legitimate state everywhere downstream, so it degrades instead of erroring.
-export function upcomingGws(events: EventLite[], max = 38): number[] {
+//
+// `now` FREEZES a gameweek once its deadline passes: it is dropped from the
+// window and never rewritten. `is_current` stays on a gameweek until the NEXT
+// deadline, and history ingests that gameweek's results a day or two after it
+// ends — so without the freeze the nightly run re-scored gameweek t with t's
+// own points in its form features, and the prospective eval graded v1 on rows
+// that had seen the answer. Dropping t leaves [t+1..t+3], still the client's
+// whole window; t's last pre-deadline rows stay in the table for Top Picks.
+export function upcomingGws(events: EventLite[], max = 38, now?: Date): number[] {
   const cur = events.find((e) => e.is_current) ?? events.find((e) => e.is_next);
   const start = cur ? cur.id : 1;
   const gws: number[] = [];
   for (let g = start; g <= Math.min(max, start + 3); g++) gws.push(g);
-  return gws;
+  if (!now) return gws;
+  return gws.filter((g) => {
+    const d = events.find((e) => e.id === g)?.deadline_time;
+    return !d || new Date(d) > now;
+  });
 }
 
 // Seasons span Aug–May, so before August the current season began the prior
@@ -186,7 +198,14 @@ export async function handler(req: Request, depsOverride?: Deps): Promise<Respon
       'https://fantasy.premierleague.com/api/bootstrap-static/',
       { fetch: deps.fetch },
     );
-    const gws = upcomingGws(boot.events);
+    const gws = upcomingGws(boot.events, 38, deps.now());
+    if (gws.length === 0) {
+      await skipRun(deps.supabase, runId, 'no-open-gameweeks');
+      return Response.json(
+        { ok: true, runId, gws, rows: 0, skipped: 'no-open-gameweeks' },
+        { status: 200 },
+      );
+    }
     const season = seasonForGw(boot.events, gws[0], deps.now());
 
     const [playersRes, clubsRes, fixturesRes, historyRows, seasonHistoryRows] = await Promise.all([

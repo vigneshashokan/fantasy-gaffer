@@ -79,7 +79,8 @@ def main(argv=None) -> int:
     build_upsert_sql(table, table == "projections_shadow")  # fail fast on a bad name
 
     fixtures = load_fixtures(url)
-    target_gws = select_target_gws(fixtures, as_of_gw=args.as_of_gw)
+    target_gws = select_target_gws(fixtures, as_of_gw=args.as_of_gw,
+                                   now=pd.Timestamp.now(tz="UTC"))
     if not target_gws:
         print("[serve-v31] skipped: no unfinished fixtures (off-season)")
         return 0

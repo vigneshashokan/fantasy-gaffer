@@ -31,6 +31,21 @@ def test_select_target_gws_production_mode():
     assert select_target_gws(fixtures) == [2, 3, 4]
 
 
+def test_select_target_gws_freezes_started_gameweek():
+    # GW14 has kicked off (one match left unfinished): it must not be rewritten.
+    now = pd.Timestamp("2026-12-05T13:38:00Z")
+    fixtures = pd.DataFrame([
+        _fx(1, 14, True, "2026-12-05T12:30:00Z"),
+        _fx(2, 14, False, "2026-12-06T16:30:00Z"),
+        _fx(3, 15, False, "2026-12-12T15:00:00Z"),
+        _fx(4, 16, False, "2026-12-19T15:00:00Z"),
+        _fx(5, 17, False, "2026-12-26T15:00:00Z"),
+    ])
+    assert select_target_gws(fixtures, now=now) == [15, 16, 17]
+    # Before kickoff GW14 is still served.
+    assert select_target_gws(fixtures, now=pd.Timestamp("2026-12-05T04:30:00Z")) == [14, 15, 16]
+
+
 def test_select_target_gws_offseason_empty():
     fixtures = pd.DataFrame([_fx(1, 1, True), _fx(2, 2, True)])
     assert select_target_gws(fixtures) == []
