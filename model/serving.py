@@ -31,13 +31,24 @@ def season_label_for(kickoff: datetime) -> str:
 
 
 def select_target_gws(fixtures: pd.DataFrame, as_of_gw: int | None = None,
-                      n: int = SERVE_GW_WINDOW) -> list[int]:
+                      n: int = SERVE_GW_WINDOW, now=None) -> list[int]:
     """Next n distinct GWs. Production (as_of_gw None): events with >= 1
     unfinished fixture. --as-of-gw t: events >= t regardless of `finished`
-    (historical DBs have everything finished)."""
+    (historical DBs have everything finished).
+
+    `now` freezes a gameweek once its first match has kicked off: it is never
+    rewritten again, so the row the eval scores is the last pre-deadline one.
+    Rewriting it later can read that gameweek's own results out of history
+    (they land after the GW ends, while a postponed fixture keeps it
+    'unfinished'). Kickoff stands in for the deadline, which the DB does not
+    store; the ~90 minutes between them carry no results."""
     f = fixtures[fixtures["event"].notna()]
     if as_of_gw is None:
         f = f[~f["finished"].astype(bool)]
+        if now is not None:
+            first = fixtures.groupby("event")["kickoff_time"].min()
+            started = set(first[first <= now].index)
+            f = f[~f["event"].isin(started)]
     else:
         f = f[f["event"] >= as_of_gw]
     gws = sorted(int(e) for e in f["event"].unique())

@@ -181,6 +181,19 @@ Deno.test('upcomingGws picks current/next and caps at 38', () => {
   assertEquals(upcomingGws([{ id: 37, is_current: false, is_next: true }]), [37, 38]);
 });
 
+Deno.test('upcomingGws freezes a gameweek once its deadline passes', () => {
+  const events = [
+    { id: 14, is_current: true, is_next: false, deadline_time: '2026-12-05T11:00:00Z' },
+    { id: 15, is_current: false, is_next: true, deadline_time: '2026-12-12T11:00:00Z' },
+    { id: 16, is_current: false, is_next: false, deadline_time: '2026-12-19T11:00:00Z' },
+    { id: 17, is_current: false, is_next: false, deadline_time: '2026-12-26T11:00:00Z' },
+  ];
+  assertEquals(upcomingGws(events, 38, new Date('2026-12-08T04:00:00Z')), [15, 16, 17]);
+  assertEquals(upcomingGws(events, 38, new Date('2026-12-05T04:00:00Z')), [14, 15, 16, 17]);
+  const last = [{ id: 38, is_current: true, is_next: false, deadline_time: '2027-05-23T13:30:00Z' }];
+  assertEquals(upcomingGws(last, 38, new Date('2027-05-25T04:00:00Z')), []);
+});
+
 // The window must COVER the client's, whose anchor is the next deadline while
 // this job's is `is_current` — they differ by one for most of every week, and a
 // three-wide window here left the client's last gameweek permanently unwritten.

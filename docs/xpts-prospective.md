@@ -144,6 +144,24 @@ the asymmetry pre-registration exists to prevent, so:
 - If the merge misses the GW14 nightly, move `FIRST_COUNTED_GW` to the first GW
   that was written pre-deadline by the fixed code — never earlier.
 
+**Post-deadline rewrites (found 2026-12-05) — the GW2–13 v1 numbers are not
+clean either.** Neither writer froze a gameweek at its deadline. `fpl-project`
+anchors on `is_current`, which stays on gameweek t until t+1's deadline, so it
+re-scored t nightly for days after t ended — and from the night history ingested
+t's results, v1's form features contained t's own points. Every v1 row for
+GW10–13 was last written after kickoff (GW13: 04:00 on 12-05, 30 minutes after
+GW13's history landed). The v1 MAE in any scoreboard covering GW2–13 is
+therefore flattered and is context only, which the GW14 restart already makes
+it. v3.1 was exposed more narrowly (it targets GWs with an unfinished fixture,
+so only a postponed match kept a finished GW in its window), and on 12-05 a
+GitHub-delayed run rewrote GW14 at 13:39, after kickoff, from inputs that were
+all present before the deadline (history through GW13, ingested 03:30) — so
+those rows equal what an on-time run would have written. **Fix:** both writers
+now skip any gameweek whose deadline (v1) or first kickoff (v3.1 — the DB stores
+no deadlines) has passed, so the row scored is the last pre-deadline one. The
+GW14 rows of both models were written before the fix reached them and before
+any GW14 result existed, so GW14 still counts.
+
 <!-- xpts-prospective-scoreboard -->
 
 _Last refreshed: 2026-12-03 04:27 UTC_
