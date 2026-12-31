@@ -72,7 +72,7 @@ All FPL-ingest jobs share one Vault-backed `x-ingest-secret` (see above) and are
 | `fpl-ingest-fixtures` | `15 3 * * *` (daily) | `fpl-ingest?source=fixtures` | Content-hash gated no-op on quiet days |
 | `fpl-ingest-history` | `30 3 * * *` (daily) | `fpl-ingest?source=history` | Self-healing `player_gw_history` capture |
 | `fpl-ingest-season-history` | `45 3 * * *` (daily) | `fpl-ingest?source=season-history` | **New (#212).** Runs after bootstrap (so `players.code` is fresh) and after history, before `fpl-project` reads the seeds. Self-limiting: skips wholesale once every player has a `player_season_history` row, so a saturated run is one cheap query. Migration: `20260727090100_season_history_cron.sql` |
-| `fpl-project` | `0 4 * * *` (daily) | `fpl-project` | xPts serving; reads the fresh `players`/`fixtures`/history above |
+| `fpl-project` | `0 4-6 * * *` (three runs nightly) | `fpl-project` | xPts serving; reads the fresh `players`/`fixtures`/history above. The 05:00 and 06:00 runs are catch-ups for FPL's intermittent 403s; repeats overwrite the same rows. Migration: `20261231190000_fpl_project_catchup_runs.sql` |
 | `fpl-ingest-snapshot` | `15 0,6,12,18 * * *` (6-hourly) | `fpl-ingest?source=snapshot` | Live-only bootstrap fields (`ep_next`, ownership, set-piece order) — unrecoverable if missed, so frequency is the redundancy |
 | `purge-expired-account-deletions` | `0 3 * * *` (daily) | `purge_expired_account_deletions()` (SQL function, not an Edge Function) | Account deletion grace-period sweep (#19) |
 
